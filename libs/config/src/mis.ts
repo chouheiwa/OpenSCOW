@@ -179,6 +179,56 @@ export const MisConfigSchema = Type.Object({
     default: 0.01,
   }),
 
+  storageQuota: Type.Optional(Type.Object({
+    enabled: Type.Boolean({
+      description: "是否启用 Linux 原生 ext4 磁盘配额管理，默认关闭",
+      default: false,
+    }),
+    mountPoint: Type.String({
+      description: "启用磁盘配额的 ext4 文件系统挂载点",
+      default: "/mnt/storage",
+    }),
+    clusterId: Type.Optional(Type.String({
+      description: "目标集群 ID，不配置时默认使用第一个已激活集群",
+    })),
+    minUid: Type.Integer({
+      description: "允许调整配额的最小 UID 安全边界（防止修改系统/宿主机账号）",
+      default: 2000,
+      minimum: 1,
+      maximum: 59999,
+    }),
+    defaultSoftGb: Type.Integer({
+      description: "新用户默认磁盘空间软限制（GB）",
+      default: 80,
+      minimum: 0,
+      maximum: 4096,
+    }),
+    defaultHardGb: Type.Integer({
+      description: "新用户默认磁盘空间硬限制（GB）",
+      default: 120,
+      minimum: 0,
+      maximum: 4096,
+    }),
+    defaultInodeSoft: Type.Integer({
+      description: "新用户默认 inode 软限制",
+      default: 300000,
+      minimum: 0,
+    }),
+    defaultInodeHard: Type.Integer({
+      description: "新用户默认 inode 硬限制",
+      default: 500000,
+      minimum: 0,
+    }),
+    setQuotaCommand: Type.Optional(Type.String({
+      description: "设置用户配额的命令路径，若目标节点未安装则回退使用 setquota",
+      default: "/usr/local/bin/lab-set-quota",
+    })),
+    syncDefaultsCommand: Type.Optional(Type.String({
+      description: "为新用户同步默认配额的命令路径",
+      default: "/usr/local/bin/lab-quota-sync",
+    })),
+  }, { default: {}, description: "Linux 原生 ext4 磁盘配额管理配置" })),
+
 });
 
 const MIS_CONFIG_NAME = "mis";
@@ -212,6 +262,31 @@ export const getMisConfig: GetConfigFn<MisConfigSchema> = (baseConfigPath, logge
 
   if (![0,1,2,3,4].includes(config.jobChargeDecimalPrecision)) {
     throw new Error("The config jobChargeDecimalPrecision must be one of the values 0, 1, 2, 3 or 4");
+  }
+
+  if (config.storageQuota) {
+    const sq = config.storageQuota;
+    if (!sq.mountPoint.startsWith("/")) {
+      throw new Error("The config storageQuota.mountPoint must be an absolute path");
+    }
+    const validBlockDefaults =
+      (sq.defaultSoftGb === 0 && sq.defaultHardGb === 0) ||
+      (sq.defaultSoftGb > 0 && sq.defaultHardGb >= sq.defaultSoftGb);
+    if (!validBlockDefaults) {
+      throw new Error(
+        "The config storageQuota defaultSoftGb/defaultHardGb must both be 0 " +
+        "or satisfy defaultHardGb >= defaultSoftGb > 0",
+      );
+    }
+    const validInodeDefaults =
+      (sq.defaultInodeSoft === 0 && sq.defaultInodeHard === 0) ||
+      (sq.defaultInodeSoft > 0 && sq.defaultInodeHard >= sq.defaultInodeSoft);
+    if (!validInodeDefaults) {
+      throw new Error(
+        "The config storageQuota defaultInodeSoft/defaultInodeHard must both be 0 " +
+        "or satisfy defaultInodeHard >= defaultInodeSoft > 0",
+      );
+    }
   }
 
   return config;

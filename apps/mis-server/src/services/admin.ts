@@ -23,6 +23,14 @@ import {
 import { updateBlockStatusInSlurm } from "src/bl/block";
 import { getActivatedClusters } from "src/bl/clustersUtils";
 import { importUsers, ImportUsersData } from "src/bl/importUsers";
+import {
+  changeLiveStorageQuota,
+  listLiveStorageQuotas,
+  queryLiveStorageQuota,
+  resolveStorageQuotaConfig,
+  setLiveStorageQuota,
+  syncDefaultLiveStorageQuotas,
+} from "src/bl/storageQuota";
 import { Account } from "src/entities/Account";
 import { StorageQuota } from "src/entities/StorageQuota";
 import { Tenant } from "src/entities/Tenant";
@@ -32,48 +40,35 @@ import { UserAccount, UserRole } from "src/entities/UserAccount";
 export const adminServiceServer = plugin((server) => {
 
   server.addService<AdminServiceServer>(AdminServiceService, {
-    changeStorageQuota: async () => {
-      // const { cluster, mode, userId, value } = request;
+    changeStorageQuota: async ({ request, em, logger }) => {
+      const { cluster, mode, userId, value } = request;
+      const quotaConfig = resolveStorageQuotaConfig();
 
-      // const quota = await em.findOne(StorageQuota, {
-      //   user: { userId }, cluster,
-      // });
+      if (!quotaConfig.enabled) {
+        throw new ServiceError({
+          code: Status.FAILED_PRECONDITION,
+          message: "Native disk quota management is disabled in mis.yaml (storageQuota.enabled is false)",
+        });
+      }
 
-      // if (!quota) {
-      //   throw <ServiceError>{
-      //     code: Status.NOT_FOUND, message: `User ${userId} or cluster ${cluster} is not found`,
-      //   };
-      // }
+      const reply = await changeLiveStorageQuota(em, logger, {
+        clusterId: cluster || undefined,
+        username: userId,
+        mode,
+        value,
+      });
 
-      // const reply = await server.ext.clusters.callOnOne(
-      //   cluster,
-      //   logger,
-      //   async (ops) => ops.storage.changeStorageQuota({ request: { mode, userId, value }, logger }),
-      // );
-
-      // if (reply.code === "NOT_FOUND") {
-      //   throw <ServiceError> {
-      //     code: Status.NOT_FOUND, message: `User ${userId} or cluster ${cluster} is not found`,
-      //   };
-      // }
-
-      // if (reply.code === "INVALID_VALUE") {
-      //   throw <ServiceError> {
-      //     code: Status.INVALID_ARGUMENT, message: `The changed storage quota value ${value} is not valid`,
-      //   };
-      // }
-
-      // quota.storageQuota = reply.currentQuota;
-
-      // await em.flush();
-
-      // return [{ currentQuota: quota.storageQuota }];
-      return [{ currentQuota: 10 }];
-
+      return [reply];
     },
 
-    queryStorageQuota: async ({ request, em }) => {
+    queryStorageQuota: async ({ request, em, logger }) => {
       const { cluster, userId } = request;
+      const quotaConfig = resolveStorageQuotaConfig();
+
+      if (quotaConfig.enabled) {
+        const liveQuota = await queryLiveStorageQuota(em, logger, userId, cluster || undefined);
+        return [{ currentQuota: liveQuota.hardGb }];
+      }
 
       const quota = await em.findOne(StorageQuota, {
         user: { userId }, cluster,
@@ -86,6 +81,28 @@ export const adminServiceServer = plugin((server) => {
       }
 
       return [{ currentQuota: quota.storageQuota }];
+    },
+
+    listStorageQuotas: async ({ request, em, logger }) => {
+      const reply = await listLiveStorageQuotas(em, logger, request.cluster || undefined);
+      return [reply];
+    },
+
+    setStorageQuota: async ({ request, em, logger }) => {
+      const user = await setLiveStorageQuota(em, logger, {
+        clusterId: request.cluster || undefined,
+        username: request.username,
+        softGb: request.softGb,
+        hardGb: request.hardGb,
+        inodeSoft: request.inodeSoft,
+        inodeHard: request.inodeHard,
+      });
+      return [{ user }];
+    },
+
+    syncDefaultStorageQuotas: async ({ request, em, logger }) => {
+      const reply = await syncDefaultLiveStorageQuotas(em, logger, request.cluster || undefined);
+      return [reply];
     },
 
     importUsers: async ({ request, em, logger }) => {

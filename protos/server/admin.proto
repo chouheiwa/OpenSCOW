@@ -55,6 +55,72 @@ message QueryStorageQuotaResponse {
   uint64 current_quota = 1;
 }
 
+message DiskUsageInfo {
+  string filesystem = 1;
+  string mount_point = 2;
+  uint64 total_bytes = 3;
+  uint64 used_bytes = 4;
+  uint64 available_bytes = 5;
+  uint32 use_percent = 6;
+}
+
+message UserStorageQuotaInfo {
+  string username = 1;
+  string name = 2;
+  uint32 uid = 3;
+  uint64 used_bytes = 4;
+  double used_gb = 5;
+  uint32 soft_gb = 6;
+  uint32 hard_gb = 7;
+  uint64 inode_used = 8;
+  uint64 inode_soft = 9;
+  uint64 inode_hard = 10;
+  string block_status = 11;
+  string file_status = 12;
+  string block_grace = 13;
+  string file_grace = 14;
+  string status = 15;
+}
+
+message ListStorageQuotasRequest {
+  optional string cluster = 1;
+}
+
+message ListStorageQuotasResponse {
+  string cluster = 1;
+  string mount_point = 2;
+  uint32 min_uid = 3;
+  uint32 default_soft_gb = 4;
+  uint32 default_hard_gb = 5;
+  uint64 default_inode_soft = 6;
+  uint64 default_inode_hard = 7;
+  repeated DiskUsageInfo disks = 8;
+  repeated UserStorageQuotaInfo users = 9;
+}
+
+message SetStorageQuotaRequest {
+  optional string cluster = 1;
+  string username = 2;
+  uint32 soft_gb = 3;
+  uint32 hard_gb = 4;
+  uint64 inode_soft = 5;
+  uint64 inode_hard = 6;
+}
+
+message SetStorageQuotaResponse {
+  UserStorageQuotaInfo user = 1;
+}
+
+message SyncDefaultStorageQuotasRequest {
+  optional string cluster = 1;
+}
+
+message SyncDefaultStorageQuotasResponse {
+  uint32 synced_count = 1;
+  repeated string synced_users = 2;
+  string output = 3;
+}
+
 message ImportUsersData {
   message AccountInfo {
     string account_name = 1;
@@ -209,4 +275,7 @@ service AdminService {
   rpc GetSyncBlockStatusInfo(GetSyncBlockStatusInfoRequest) returns (GetSyncBlockStatusInfoResponse);
   rpc SetSyncBlockStatusState(SetSyncBlockStatusStateRequest) returns (SetSyncBlockStatusStateResponse);
   rpc SyncBlockStatus(SyncBlockStatusRequest) returns (SyncBlockStatusResponse);
+  rpc ListStorageQuotas(ListStorageQuotasRequest) returns (ListStorageQuotasResponse);
+  rpc SetStorageQuota(SetStorageQuotaRequest) returns (SetStorageQuotaResponse);
+  rpc SyncDefaultStorageQuotas(SyncDefaultStorageQuotasRequest) returns (SyncDefaultStorageQuotasResponse);
 }
