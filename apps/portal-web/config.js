@@ -22,6 +22,8 @@ const { readVersionFile } = require("@scow/utils/build/version");
 const { getCapabilities } = require("@scow/lib-auth");
 const { DEFAULT_PRIMARY_COLOR, getUiConfig } = require("@scow/config/build/ui");
 const { getPortalConfig } = require("@scow/config/build/portal");
+const { getClusterConfigs } = require("@scow/config/build/cluster");
+const { isSharedStorageEnabled } = require("@scow/config/build/sharedStorage");
 const { getCommonConfig, getSystemLanguageConfig } = require("@scow/config/build/common");
 const { getAuditConfig } = require("@scow/config/build/audit");
 
@@ -143,6 +145,18 @@ const buildRuntimeConfig = async (phase, basePath) => {
 
   const systemLanguageConfig = getSystemLanguageConfig(getCommonConfig().systemLanguage);
 
+  let enableSharedStorage = isSharedStorageEnabled(portalConfig.sharedStorage);
+  if (!enableSharedStorage) {
+    try {
+      const clusterConfigs = getClusterConfigs(configPath, console, ["hpc"]);
+      enableSharedStorage = Object.values(clusterConfigs).some(
+        (c) => isSharedStorageEnabled(c.sharedStorage),
+      );
+    } catch {
+      // Ignore missing cluster config files at startup
+    }
+  }
+
   /**
    * @type {import("./src/utils/config").PublicRuntimeConfig}
    */
@@ -155,6 +169,8 @@ const buildRuntimeConfig = async (phase, basePath) => {
     ENABLE_JOB_MANAGEMENT: portalConfig.jobManagement,
 
     ENABLE_APPS: portalConfig.apps,
+
+    ENABLE_SHARED_STORAGE: enableSharedStorage,
 
     MIS_URL: config.MIS_DEPLOYED ? (config.MIS_URL || portalConfig.misUrl) : undefined,
 

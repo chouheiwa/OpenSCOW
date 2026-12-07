@@ -57,6 +57,8 @@ export interface PublicRuntimeConfig {
 
   ENABLE_APPS: boolean;
 
+  ENABLE_SHARED_STORAGE: boolean;
+
   MIS_URL: string | undefined;
 
   MIS_DEPLOYED: boolean;

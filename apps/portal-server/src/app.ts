@@ -24,6 +24,7 @@ import { desktopServiceServer } from "src/services/desktop";
 import { fileServiceServer } from "src/services/file";
 import { jobServiceServer } from "src/services/job";
 import { shellServiceServer } from "src/services/shell";
+import { storageServiceServer } from "src/services/storage";
 import { loggerOptions } from "src/utils/logger";
 import { setupProxyGateway } from "src/utils/proxy";
 import { initShellFile } from "src/utils/shell";
@@ -54,6 +55,7 @@ export async function createServer() {
   await server.register(dashboardServiceServer);
   await server.register(fileServiceServer);
   await server.register(desktopServiceServer);
+  await server.register(storageServiceServer);
 
   if (process.env.NODE_ENV === "production") {
     const activatedClusters = await libGetCurrentActivatedClusters(

@@ -1,0 +1,94 @@
+/**
+ * Copyright (c) 2022 Peking University and Peking University Institute for Computing and Digital Economy
+ * OpenSCOW is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+
+syntax = "proto3";
+
+package scow.portal;
+
+message DiskQuotaInfo {
+  string filesystem = 1;
+  uint64 used_bytes = 2;
+  uint64 soft_limit_bytes = 3;
+  uint64 hard_limit_bytes = 4;
+  string grace_period = 5;
+  uint64 inodes_used = 6;
+  uint64 inodes_soft_limit = 7;
+  uint64 inodes_hard_limit = 8;
+  string inodes_grace_period = 9;
+  bool over_soft_limit = 10;
+}
+
+message MountPointUsage {
+  string name = 1;
+  string path = 2;
+  string description = 3;
+  bool available = 4;
+  string filesystem = 5;
+  uint64 total_bytes = 6;
+  uint64 used_bytes = 7;
+  uint64 available_bytes = 8;
+  double usage_percent = 9;
+}
+
+message SharedCacheStatus {
+  string name = 1;
+  string path = 2;
+  string env_var = 3;
+  string description = 4;
+  bool quota_free = 5;
+  string link_mode = 6;
+  map<string, string> extra_env_vars = 7;
+  bool exists = 8;
+  int32 item_count = 9;
+}
+
+message PublicPoolStatus {
+  string name = 1;
+  string path = 2;
+  string description = 3;
+  string usage_hint = 4;
+  string category = 5;
+  bool exists = 6;
+  int32 item_count = 7;
+  repeated string sample_items = 8;
+}
+
+message ScratchPolicyStatus {
+  string path = 1;
+  uint32 retention_days = 2;
+  string description = 3;
+  bool exists = 4;
+  bool available = 5;
+  uint64 total_bytes = 6;
+  uint64 used_bytes = 7;
+  uint64 available_bytes = 8;
+  double usage_percent = 9;
+}
+
+message GetSharedStorageInfoRequest {
+  string user_id = 1;
+  string cluster = 2;
+}
+
+message GetSharedStorageInfoResponse {
+  bool enabled = 1;
+  bool quota_available = 2;
+  repeated DiskQuotaInfo user_quotas = 3;
+  repeated MountPointUsage mount_points = 4;
+  repeated SharedCacheStatus shared_caches = 5;
+  repeated PublicPoolStatus public_pools = 6;
+  optional ScratchPolicyStatus scratch = 7;
+}
+
+service StorageService {
+  rpc GetSharedStorageInfo(GetSharedStorageInfoRequest) returns (GetSharedStorageInfoResponse);
+}
