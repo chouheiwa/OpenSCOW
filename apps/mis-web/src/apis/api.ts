@@ -52,6 +52,9 @@ import type { GetAlarmLogsCountSchema } from "src/pages/api/admin/monitor/getAla
 import type { QueryStorageQuotaSchema } from "src/pages/api/admin/queryStorageQuota";
 import type { SetPlatformRoleSchema } from "src/pages/api/admin/setPlatformRole";
 import type { SetTenantRoleSchema } from "src/pages/api/admin/setTenantRole";
+import type { ListStorageQuotasSchema } from "src/pages/api/admin/storageQuota/list";
+import type { SetStorageQuotaSchema } from "src/pages/api/admin/storageQuota/set";
+import type { SyncDefaultStorageQuotasSchema } from "src/pages/api/admin/storageQuota/sync";
 import type { GetSyncBlockStatusJobInfoSchema } from "src/pages/api/admin/synchronize/getSyncBlockStateInfo";
 import type { SetSyncBlockStatusStateSchema } from "src/pages/api/admin/synchronize/setSynchronizeState";
 import type { SyncBlockStatusSchema } from "src/pages/api/admin/synchronize/syncBlockStatus";
@@ -158,6 +161,9 @@ export const api = {
   getAlarmLogs: apiClient.fromTypeboxRoute<typeof GetAlarmLogsSchema>("GET", "/api/admin/monitor/getAlarmLogs"),
   getAlarmLogsCount: apiClient.fromTypeboxRoute<typeof GetAlarmLogsCountSchema>("GET", "/api/admin/monitor/getAlarmLogsCount"),
   queryStorageQuota: apiClient.fromTypeboxRoute<typeof QueryStorageQuotaSchema>("GET", "/api/admin/queryStorageQuota"),
+  listStorageQuotas: apiClient.fromTypeboxRoute<typeof ListStorageQuotasSchema>("GET", "/api/admin/storageQuota/list"),
+  setStorageQuota: apiClient.fromTypeboxRoute<typeof SetStorageQuotaSchema>("PUT", "/api/admin/storageQuota/set"),
+  syncDefaultStorageQuotas: apiClient.fromTypeboxRoute<typeof SyncDefaultStorageQuotasSchema>("POST", "/api/admin/storageQuota/sync"),
   setPlatformRole: apiClient.fromTypeboxRoute<typeof SetPlatformRoleSchema>("PUT", "/api/admin/setPlatformRole"),
   setTenantRole: apiClient.fromTypeboxRoute<typeof SetTenantRoleSchema>("PUT", "/api/admin/setTenantRole"),
   getSyncBlockStatusJobInfo: apiClient.fromTypeboxRoute<typeof GetSyncBlockStatusJobInfoSchema>("GET", "/api/admin/synchronize/getSyncBlockStateInfo"),

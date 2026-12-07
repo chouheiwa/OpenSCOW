@@ -15,6 +15,7 @@ import {
   ClusterOutlined,
   ControlOutlined,
   DashboardOutlined,
+  HddOutlined,
   InfoOutlined, LineChartOutlined, LinkOutlined, LockOutlined, MoneyCollectOutlined, MonitorOutlined, PartitionOutlined,
   PlusOutlined, PlusSquareOutlined, ProfileOutlined,
   StarOutlined, ToolOutlined, UserAddOutlined,
@@ -144,6 +145,11 @@ export const platformAdminRoutes: (platformRoles: PlatformRole[], t: TransType) 
             text: t("layouts.route.platformManagement.clusterManagement"),
             path: "/admin/resource/clusterManagement",
           },
+          ...(publicConfig.STORAGE_QUOTA?.enabled ? [{
+            Icon: HddOutlined,
+            text: t(pPlatform("storageQuota")),
+            path: "/admin/storageQuota",
+          }] : []),
         ],
       }] : []),
       ...(platformRoles.includes(PlatformRole.PLATFORM_ADMIN) &&
@@ -181,8 +187,13 @@ export const platformAdminRoutes: (platformRoles: PlatformRole[], t: TransType) 
   },
 ];
 
-export const tenantRoutes: (tenantRoles: TenantRole[], token: string, t: TransType) => NavItemProps[]
-= (tenantRoles, token, t) => [
+export const tenantRoutes: (
+  tenantRoles: TenantRole[],
+  token: string,
+  t: TransType,
+  isPlatformAdmin?: boolean,
+) => NavItemProps[]
+= (tenantRoles, token, t, isPlatformAdmin = false) => [
   {
     Icon: CloudServerOutlined,
     text: t(pTenant("firstNav")),
@@ -247,6 +258,11 @@ export const tenantRoutes: (tenantRoles: TenantRole[], token: string, t: TransTy
         //   text: t(pTenant("storage")),
         //   path: "/tenant/storage",
         // },
+        ...(publicConfig.STORAGE_QUOTA?.enabled && !isPlatformAdmin ? [{
+          Icon: HddOutlined,
+          text: t(pTenant("storageQuota")),
+          path: "/admin/storageQuota",
+        }] : []),
         {
           Icon: AccountBookOutlined,
           text: t(pTenant("accountManagement")),
@@ -428,7 +444,12 @@ export const getAvailableRoutes = (user: User | undefined, t: TransType): NavIte
   }
 
   if (user.tenantRoles.length !== 0) {
-    routes.push(...tenantRoutes(user.tenantRoles, user.token, t));
+    routes.push(...tenantRoutes(
+      user.tenantRoles,
+      user.token,
+      t,
+      user.platformRoles.includes(PlatformRole.PLATFORM_ADMIN),
+    ));
   }
 
   if (user.platformRoles.length !== 0) {

@@ -193,6 +193,17 @@ const buildRuntimeConfig = async (phase, basePath) => {
     JOB_CHARGE_DECIMAL_PRECISION: misConfig.jobChargeDecimalPrecision,
     JOB_MIN_CHARGE: misConfig.jobMinCharge,
 
+    STORAGE_QUOTA: {
+      enabled: misConfig.storageQuota?.enabled ?? false,
+      mountPoint: misConfig.storageQuota?.mountPoint ?? "/mnt/storage",
+      clusterId: misConfig.storageQuota?.clusterId,
+      minUid: misConfig.storageQuota?.minUid ?? 2000,
+      defaultSoftGb: misConfig.storageQuota?.defaultSoftGb ?? 80,
+      defaultHardGb: misConfig.storageQuota?.defaultHardGb ?? 120,
+      defaultInodeSoft: misConfig.storageQuota?.defaultInodeSoft ?? 300000,
+      defaultInodeHard: misConfig.storageQuota?.defaultInodeHard ?? 500000,
+    },
+
   };
 
   if (!building) {

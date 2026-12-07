@@ -108,6 +108,17 @@ export interface PublicRuntimeConfig {
 
   JOB_CHARGE_DECIMAL_PRECISION: number;
   JOB_MIN_CHARGE: number;
+
+  STORAGE_QUOTA?: {
+    enabled: boolean;
+    mountPoint: string;
+    clusterId?: string;
+    minUid: number;
+    defaultSoftGb: number;
+    defaultHardGb: number;
+    defaultInodeSoft: number;
+    defaultInodeHard: number;
+  };
 }
 
 export const runtimeConfig: ServerRuntimeConfig = getConfig().serverRuntimeConfig;
