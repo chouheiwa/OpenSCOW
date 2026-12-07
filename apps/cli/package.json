@@ -3,7 +3,11 @@
   "version": "1.6.4",
   "description": "CLI to manage SCOW",
   "main": "build/index.js",
-  "bin": "build/index.js",
+  "bin": {
+    "scow-cli": "build/index.js",
+    "scow-admin": "build/adminBin.js",
+    "labctl": "build/adminBin.js"
+  },
   "private": true,
   "scripts": {
     "dev": "node -r ts-node/register -r tsconfig-paths/register src/index.ts",
