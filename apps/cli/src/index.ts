@@ -14,7 +14,9 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import { readFileSync } from "fs";
-import { join } from "path";
+import { basename, join } from "path";
+import { registerAdminCommands, runAdminCli } from "src/admin";
+import { outputError, ScowCliError } from "src/admin/output";
 import { checkConfig } from "src/cmd/checkConfig";
 import { runCompose } from "src/cmd/compose";
 import { enterDb } from "src/cmd/db";
@@ -32,97 +34,43 @@ import yargs from "yargs/yargs";
 
 const version = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf-8")).version;
 
-void yargs(hideBin(process.argv))
-  .options({
-    configPath: {
-      alias: "c",
-      type: "string",
-      description: "Path to install config",
-      default: "./install.yaml",
-    },
-  })
-  .command("view-install", "Extract install config", (yargs) => {
-    return yargs.options({
-      format: {
-        alias: "f",
+const rawArgs = hideBin(process.argv);
+
+function detectAdminAlias(): "scow-admin" | "labctl" | undefined {
+  const candidates = [process.argv[0], process.argv[1]]
+    .filter((v): v is string => Boolean(v))
+    .map((v) => basename(v).replace(/\.(js|exe)$/i, ""));
+  if (candidates.includes("labctl")) {
+    return "labctl";
+  }
+  if (candidates.includes("scow-admin")) {
+    return "scow-admin";
+  }
+  return undefined;
+}
+
+const adminAlias = detectAdminAlias();
+
+if (adminAlias) {
+  void runAdminCli(rawArgs, { scriptName: adminAlias, version });
+} else {
+  const isAdminJsonMode = rawArgs[0] === "admin" && rawArgs.includes("--json");
+
+  void yargs(rawArgs)
+    .options({
+      configPath: {
+        alias: "c",
         type: "string",
-        choices: ["yaml", "json"],
-        description: "输出格式",
-        default: "yaml",
+        description: "Path to install config",
+        default: "./install.yaml",
       },
-    });
-  }, (argv) => {
-    viewInstall(argv);
-  })
-  .command("check-config", "Check OpenSCOW config files", (yargs) => {
-    return yargs.options({
-      scowConfigPath: {
-        type: "string",
-        description: "The directory containing OpenSCOW config files",
-        default: "./config",
-      },
-      continueOnError: {
-        type: "boolean",
-        description: "Continue even a config has error",
-        default: false,
-      },
-    });
-  }, (argv) => {
-    checkConfig(argv);
-  })
-  .command("init", "Extract sample config files", (yargs) => {
-    return yargs.options({
-      outputPath: {
-        alias: "o",
-        type: "string",
-        description: "output path",
-        default: ".",
-      },
-      full: {
-        alias: "f",
-        type: "boolean",
-        description: "Extract full config files",
-        default: false,
-      },
-    });
-  }, (argv) => {
-    void init(argv);
-  })
-  .command("update", "Update cli", (yargs) => {
-    return yargs.options({
-      pr: {
-        type: "number",
-        description: "Pull request number",
-        conflicts: ["branch", "version"],
-      },
-      branch: {
-        type: "string",
-        description: "Branch name",
-        conflicts: ["pr", "version"],
-      },
-      release: {
-        type: "string",
-        description: "release version number (e.g. v0.3)",
-        conflicts: ["branch", "pr"],
-      },
-      downloadPath: {
-        alias: "o",
-        type: "string",
-        description: "Download path. If not specified, the cli itself will be replaced",
-      },
-    });
-  }, (argv) => {
-    void updateCli(argv);
-  })
-  .command("generate", "Generate docker-compose.yml", (yargs) => {
-    return yargs
-      .options({
-        outputPath: {
-          alias: "o",
-          type: "string",
-          description: "输出路径",
-          default: "./docker-compose.yml",
-        },
+    })
+    .command("admin", "Business management CLI for users, accounts, quotas, jobs, clusters, and audit logs", (y) => {
+      return registerAdminCommands(y)
+        .demandCommand(1, "Specify an admin subcommand: auth, user, account, quota, job, cluster, audit, health");
+    })
+    .command("view-install", "Extract install config", (yargs) => {
+      return yargs.options({
         format: {
           alias: "f",
           type: "string",
@@ -131,40 +79,138 @@ void yargs(hideBin(process.argv))
           default: "yaml",
         },
       });
-  }, (argv) => {
-    generateDockerComposeYml(argv);
-  })
-  .command("db", "Enter mis db", (y) => y, (argv) => {
-    void enterDb(argv);
-  })
-  .command("audit-db", "Enter audit db", (y) => y, (argv) => {
-    void enterAuditDb(argv);
-  })
-  .command("ai-db", "Enter ai db", (y) => y, (argv) => {
-    void enterAiDb(argv);
-  })
-  .command("compose", "Run  arbitrary compose commands", (y) => {
-    return y.strict(false).parserConfiguration({ "unknown-options-as-args": true });
-  }, async (argv) => {
-    await runCompose(argv);
-  })
-  .command("migrate", "Migrate from scow-deployment", (y) => {
-    return y.options({
-      configPyPath: {
-        type: "string",
-        description: "scow-deployment config.py file path",
-        default: "./config.py",
-      },
-    });
-  }, (argv) => {
-    migrateFromScowDeployment(argv);
-  })
-  .completion()
-  .strict()
-  .scriptName("scow-cli")
-  .demandCommand()
-  .epilogue(`Version ${version}`)
-  .epilogue("For more information, find our manual at https://pkuhpc.github.io/scow")
-  .help()
-  .parse();
+    }, (argv) => {
+      viewInstall(argv);
+    })
+    .command("check-config", "Check OpenSCOW config files", (yargs) => {
+      return yargs.options({
+        scowConfigPath: {
+          type: "string",
+          description: "The directory containing OpenSCOW config files",
+          default: "./config",
+        },
+        continueOnError: {
+          type: "boolean",
+          description: "Continue even a config has error",
+          default: false,
+        },
+      });
+    }, (argv) => {
+      checkConfig(argv);
+    })
+    .command("init", "Extract sample config files", (yargs) => {
+      return yargs.options({
+        outputPath: {
+          alias: "o",
+          type: "string",
+          description: "output path",
+          default: ".",
+        },
+        full: {
+          alias: "f",
+          type: "boolean",
+          description: "Extract full config files",
+          default: false,
+        },
+      });
+    }, (argv) => {
+      void init(argv);
+    })
+    .command("update", "Update cli", (yargs) => {
+      return yargs.options({
+        pr: {
+          type: "number",
+          description: "Pull request number",
+          conflicts: ["branch", "version"],
+        },
+        branch: {
+          type: "string",
+          description: "Branch name",
+          conflicts: ["pr", "version"],
+        },
+        release: {
+          type: "string",
+          description: "release version number (e.g. v0.3)",
+          conflicts: ["branch", "pr"],
+        },
+        downloadPath: {
+          alias: "o",
+          type: "string",
+          description: "Download path. If not specified, the cli itself will be replaced",
+        },
+      });
+    }, (argv) => {
+      void updateCli(argv);
+    })
+    .command("generate", "Generate docker-compose.yml", (yargs) => {
+      return yargs
+        .options({
+          outputPath: {
+            alias: "o",
+            type: "string",
+            description: "输出路径",
+            default: "./docker-compose.yml",
+          },
+          format: {
+            alias: "f",
+            type: "string",
+            choices: ["yaml", "json"],
+            description: "输出格式",
+            default: "yaml",
+          },
+        });
+    }, (argv) => {
+      generateDockerComposeYml(argv);
+    })
+    .command("db", "Enter mis db", (y) => y, (argv) => {
+      void enterDb(argv);
+    })
+    .command("audit-db", "Enter audit db", (y) => y, (argv) => {
+      void enterAuditDb(argv);
+    })
+    .command("ai-db", "Enter ai db", (y) => y, (argv) => {
+      void enterAiDb(argv);
+    })
+    .command("compose", "Run  arbitrary compose commands", (y) => {
+      return y.strict(false).parserConfiguration({ "unknown-options-as-args": true });
+    }, async (argv) => {
+      await runCompose(argv);
+    })
+    .command("migrate", "Migrate from scow-deployment", (y) => {
+      return y.options({
+        configPyPath: {
+          type: "string",
+          description: "scow-deployment config.py file path",
+          default: "./config.py",
+        },
+      });
+    }, (argv) => {
+      migrateFromScowDeployment(argv);
+    })
+    .completion()
+    .strict()
+    .scriptName("scow-cli")
+    .demandCommand()
+    .epilogue(`Version ${version}`)
+    .epilogue("For more information, find our manual at https://pkuhpc.github.io/scow")
+    .help()
+    .fail((msg, err, y) => {
+      if (isAdminJsonMode) {
+        const errorObj = err ?? new ScowCliError({
+          code: "INVALID_ARGUMENTS",
+          message: msg || "Invalid command arguments.",
+          exitCode: 2,
+        });
+        const code = outputError(true, errorObj);
+        process.exit(code);
+      }
+      if (err) {
+        throw err;
+      }
+      y.showHelp("error");
+      process.stderr.write(`\n${msg}\n`);
+      process.exit(1);
+    })
+    .parse();
+}
 
