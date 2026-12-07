@@ -14,6 +14,7 @@ import { getDirConfig } from "@scow/lib-config";
 import { Static, Type } from "@sinclair/typebox";
 import { DEFAULT_CONFIG_BASE_PATH } from "src/constants";
 import { createI18nStringSchema, I18nStringType } from "src/i18n";
+import { SharedStorageConfigSchema } from "src/sharedStorage";
 import { Logger } from "ts-log";
 
 const CLUSTER_CONFIG_BASE_PATH = "clusters";
@@ -138,6 +139,8 @@ export const ClusterConfigSchema = Type.Object({
       path: Type.String({ description: "集群 kubeconfig 文件路径" }),
     }, { description: "k8s 集群 kubeconfig 相关配置" }),
   }, { description: "k8s 集群配置" })),
+
+  sharedStorage: Type.Optional(SharedStorageConfigSchema),
 });
 
 

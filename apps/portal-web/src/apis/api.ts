@@ -67,6 +67,7 @@ import type { SubmitFileAsJobSchema } from "src/pages/api/job/submitFileAsJob";
 import type { SubmitJobSchema } from "src/pages/api/job/submitJob";
 import type { ChangePasswordSchema } from "src/pages/api/profile/changePassword";
 import type { CheckPasswordSchema } from "src/pages/api/profile/checkPassword";
+import type { GetSharedStorageInfoSchema } from "src/pages/api/storage/getSharedStorageInfo";
 
 
 export const api = {
@@ -124,4 +125,5 @@ export const api = {
   submitJob: apiClient.fromTypeboxRoute<typeof SubmitJobSchema>("POST", "/api/job/submitJob"),
   changePassword: apiClient.fromTypeboxRoute<typeof ChangePasswordSchema>("PATCH", "/api/profile/changePassword"),
   checkPassword: apiClient.fromTypeboxRoute<typeof CheckPasswordSchema>("GET", "/api/profile/checkPassword"),
+  getSharedStorageInfo: apiClient.fromTypeboxRoute<typeof GetSharedStorageInfoSchema>("GET", "/api/storage/getSharedStorageInfo"),
 };

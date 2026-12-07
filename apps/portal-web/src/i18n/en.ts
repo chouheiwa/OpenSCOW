@@ -38,6 +38,7 @@ export default {
       clusterFileManager: "Clusters",
       transferProgress: "Transfer Progress",
     },
+    sharedStorage: "Shared Storage & Cache",
   },
   // button
   button: {
@@ -630,6 +631,72 @@ export default {
     },
     dashboard: {
       title: "Dashboard",
+    },
+    storage: {
+      title: "Shared Storage & Cache Guide",
+      subtitle: "Monitor your personal disk quota, cluster headroom, and quota-free shared caches "
+        + "to avoid duplicating models and environments.",
+      clusterLabel: "Cluster",
+      notConfiguredTitle: "Shared storage guide is not configured for this cluster",
+      notConfiguredDesc: "An administrator has not declared sharedStorage entries in portal.yaml "
+        + "or this cluster configuration.",
+      quotaSection: "Personal Disk Quota",
+      quotaUnavailable: "Personal disk quota information is not available on this cluster.",
+      quotaNoLimit: "No active disk quota limits found for your account.",
+      quotaWarningNearTitle: "Personal storage is approaching the soft quota limit",
+      quotaWarningNearDesc: "Usage has exceeded 80% of your soft limit. Point HuggingFace / "
+        + "ModelScope / uv / Conda / pip caches to shared caches and place temporary files in Scratch.",
+      quotaWarningOverTitle: "Personal storage has exceeded the soft quota limit",
+      quotaWarningOverDesc: "Please clean duplicated checkpoints or caches from your home directory "
+        + "and switch to the quota-free shared caches below before the grace period expires.",
+      quotaUsed: "Used",
+      quotaSoftHard: "Soft / Hard Limit",
+      quotaInodes: "Inodes (Files)",
+      quotaGrace: "Grace Remaining",
+      quotaUnlimited: "Unlimited",
+      mountPointsSection: "Cluster Disk Headroom",
+      mountUnavailable: "Unable to query filesystem usage",
+      mountUsedOf: "Used {} / Total {}",
+      mountAvailable: "Available {}",
+      sharedCachesSection: "Shared Writable Caches",
+      sharedCachesTip: "Files in shared caches are periodically reclaimed by a quota-exempt system "
+        + "account so they never count against your personal quota and can be reused by everyone.",
+      quotaFreeTag: "Quota-Free",
+      linkModeTag: "Link Mode: {}",
+      statusReady: "Ready",
+      statusMissing: "Missing",
+      itemCountText: "Top-level items: {}",
+      itemCountUnknown: "Top-level items: N/A",
+      copyPath: "Copy Path",
+      copyExport: "Copy export",
+      copiedMessage: "Copied to clipboard",
+      copyFailedMessage: "Failed to copy, please copy manually",
+      snippetSection: "Environment Configuration Snippet",
+      snippetShellTab: "Shell / ~/.bashrc",
+      snippetSlurmTab: "Slurm Job Script (sbatch)",
+      copySnippet: "Copy Full Snippet",
+      publicPoolsSection: "Read-Only Public Pools",
+      publicPoolsTip: "Shared read-only pretrained models, benchmark datasets, and Apptainer "
+        + "container images. Reference these paths directly instead of copying them into your home directory.",
+      categoryModel: "Models",
+      categoryDataset: "Datasets",
+      categoryContainer: "Containers",
+      categoryOther: "Public Pool",
+      sampleItemsLabel: "Top-level items preview:",
+      guideSection: "Container Reuse & Scratch Policy",
+      apptainerTitle: "Apptainer (.sif) Container Reuse Guide",
+      apptainerDesc: "Reuse prebuilt .sif images from the shared container pool with --nv for GPU "
+        + "passthrough, -B to bind shared data directories, and set APPTAINER_CACHEDIR to Scratch "
+        + "so image builds do not exhaust your home quota.",
+      apptainerCopyCmd: "Copy Command",
+      scratchTitle: "Scratch Auto-Clean Reminder",
+      scratchRetention: "Auto-clean: {} days",
+      scratchWarning: "Files under {} older than {} days are automatically purged. Use Scratch for "
+        + "TMPDIR, Triton/TorchInductor caches, and ephemeral artifacts — never store irreplaceable "
+        + "checkpoints, datasets, or source code here.",
+      scratchDefaultHint: "Point TMPDIR / TRITON_CACHE_DIR / TORCHINDUCTOR_CACHE_DIR / "
+        + "APPTAINER_CACHEDIR to local fast Scratch to reduce shared filesystem I/O "
+        + "and protect your personal quota.",
     },
     common: {
       noAvailableClusters: "There are currently no available clusters."

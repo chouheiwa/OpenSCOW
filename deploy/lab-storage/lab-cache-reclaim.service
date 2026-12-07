@@ -1,0 +1,16 @@
+[Unit]
+Description=Reclaim shared lab cache ownership to quota-exempt labcache user
+After=local-fs.target remote-fs.target
+
+[Service]
+Type=oneshot
+Environment=LAB_CACHE_USER=labcache
+Environment=LAB_CACHE_GROUP=labusers
+Environment=LAB_SHARED_ROOT=/mnt/storage/datasets
+ExecStart=/usr/local/sbin/lab-cache-reclaim.sh
+Nice=19
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/mnt/storage/datasets /run/lock
+PrivateTmp=true
