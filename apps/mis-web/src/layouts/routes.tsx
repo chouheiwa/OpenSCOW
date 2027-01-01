@@ -18,7 +18,7 @@ import {
   HddOutlined,
   InfoOutlined, LineChartOutlined, LinkOutlined, LockOutlined, MoneyCollectOutlined, MonitorOutlined, PartitionOutlined,
   PlusOutlined, PlusSquareOutlined, ProfileOutlined,
-  StarOutlined, ToolOutlined, UserAddOutlined,
+  StarOutlined, ThunderboltOutlined, ToolOutlined, UserAddOutlined,
   UserOutlined } from "@ant-design/icons";
 import { NavItemProps } from "@scow/lib-web/build/layouts/base/types";
 import { NavIcon } from "@scow/lib-web/build/layouts/icon";
@@ -150,6 +150,11 @@ export const platformAdminRoutes: (platformRoles: PlatformRole[], t: TransType) 
             text: t(pPlatform("storageQuota")),
             path: "/admin/storageQuota",
           }] : []),
+          ...(publicConfig.GPU_GOVERNANCE?.enabled ? [{
+            Icon: ThunderboltOutlined,
+            text: t(pPlatform("gpuGovernance")),
+            path: "/admin/gpuGovernance",
+          }] : []),
         ],
       }] : []),
       ...(platformRoles.includes(PlatformRole.PLATFORM_ADMIN) &&
@@ -262,6 +267,11 @@ export const tenantRoutes: (
           Icon: HddOutlined,
           text: t(pTenant("storageQuota")),
           path: "/admin/storageQuota",
+        }] : []),
+        ...(publicConfig.GPU_GOVERNANCE?.enabled && !isPlatformAdmin ? [{
+          Icon: ThunderboltOutlined,
+          text: t(pTenant("gpuGovernance")),
+          path: "/admin/gpuGovernance",
         }] : []),
         {
           Icon: AccountBookOutlined,

@@ -59,6 +59,8 @@ export interface PublicRuntimeConfig {
 
   ENABLE_SHARED_STORAGE: boolean;
 
+  ENABLE_GPU_GOVERNANCE: boolean;
+
   MIS_URL: string | undefined;
 
   MIS_DEPLOYED: boolean;

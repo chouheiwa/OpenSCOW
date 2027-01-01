@@ -6,7 +6,8 @@
   "bin": {
     "scow-cli": "build/index.js",
     "scow-admin": "build/adminBin.js",
-    "labctl": "build/adminBin.js"
+    "labctl": "build/adminBin.js",
+    "scow-mcp": "build/mcpBin.js"
   },
   "private": true,
   "scripts": {

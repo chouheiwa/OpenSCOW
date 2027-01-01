@@ -24,6 +24,7 @@ const { DEFAULT_PRIMARY_COLOR, getUiConfig } = require("@scow/config/build/ui");
 const { getPortalConfig } = require("@scow/config/build/portal");
 const { getClusterConfigs } = require("@scow/config/build/cluster");
 const { isSharedStorageEnabled } = require("@scow/config/build/sharedStorage");
+const { isGpuGovernanceEnabled } = require("@scow/config/build/gpuGovernance");
 const { getCommonConfig, getSystemLanguageConfig } = require("@scow/config/build/common");
 const { getAuditConfig } = require("@scow/config/build/audit");
 
@@ -157,6 +158,18 @@ const buildRuntimeConfig = async (phase, basePath) => {
     }
   }
 
+  let enableGpuGovernance = isGpuGovernanceEnabled(portalConfig.gpuGovernance);
+  if (!enableGpuGovernance) {
+    try {
+      const clusterConfigs = getClusterConfigs(configPath, console, ["hpc"]);
+      enableGpuGovernance = Object.values(clusterConfigs).some(
+        (c) => isGpuGovernanceEnabled(c.gpuGovernance),
+      );
+    } catch {
+      // Ignore missing cluster config files at startup
+    }
+  }
+
   /**
    * @type {import("./src/utils/config").PublicRuntimeConfig}
    */
@@ -171,6 +184,8 @@ const buildRuntimeConfig = async (phase, basePath) => {
     ENABLE_APPS: portalConfig.apps,
 
     ENABLE_SHARED_STORAGE: enableSharedStorage,
+
+    ENABLE_GPU_GOVERNANCE: enableGpuGovernance,
 
     MIS_URL: config.MIS_DEPLOYED ? (config.MIS_URL || portalConfig.misUrl) : undefined,
 

@@ -204,6 +204,11 @@ const buildRuntimeConfig = async (phase, basePath) => {
       defaultInodeHard: misConfig.storageQuota?.defaultInodeHard ?? 500000,
     },
 
+    GPU_GOVERNANCE: {
+      enabled: misConfig.gpuGovernance?.enabled ?? false,
+      clusterId: misConfig.gpuGovernance?.clusterId,
+    },
+
   };
 
   if (!building) {

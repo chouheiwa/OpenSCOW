@@ -13,6 +13,7 @@
 import { GetConfigFn, getConfigFromFile } from "@scow/lib-config";
 import { Static, Type } from "@sinclair/typebox";
 import { DEFAULT_CONFIG_BASE_PATH } from "src/constants";
+import { GpuGovernanceConfigSchema } from "src/gpuGovernance";
 import { createI18nStringSchema } from "src/i18n";
 import { SharedStorageConfigSchema } from "src/sharedStorage";
 import { checkUiExtensionConfig, UiExtensionConfigSchema } from "src/uiExtensions";
@@ -82,6 +83,8 @@ export const PortalConfigSchema = Type.Object({
   uiExtension: Type.Optional(UiExtensionConfigSchema),
 
   sharedStorage: Type.Optional(SharedStorageConfigSchema),
+
+  gpuGovernance: Type.Optional(GpuGovernanceConfigSchema),
 
 });
 

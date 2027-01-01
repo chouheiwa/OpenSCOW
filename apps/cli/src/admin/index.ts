@@ -28,6 +28,16 @@ import {
   handleAuthStatus,
 } from "src/admin/commands/auth";
 import { handleClusterList } from "src/admin/commands/cluster";
+import {
+  handleGpuDoctor,
+  handleGpuLeaseAudit,
+  handleGpuLeaseCancel,
+  handleGpuLeaseList,
+  handleGpuLeaseRelease,
+  handleGpuLeaseRequest,
+  handleGpuRecommend,
+  handleGpuStatus,
+} from "src/admin/commands/gpu";
 import { handleHealth } from "src/admin/commands/health";
 import { handleJobCancel, handleJobList } from "src/admin/commands/job";
 import {
@@ -43,6 +53,7 @@ import {
 import { resolveContext } from "src/admin/config";
 import { outputError, ScowCliError } from "src/admin/output";
 import { AdminGlobalOptions, ResolvedAdminContext } from "src/admin/types";
+import { startMcpStdioServer } from "src/mcp/server";
 import yargs, { Argv } from "yargs";
 
 interface RawGlobalArgv {
@@ -693,7 +704,287 @@ export function registerAdminCommands<T>(y: Argv<T>): Argv<T> {
       async (argv) => {
         await runAction(argv, (ctx) => handleHealth(ctx));
       },
-    );
+    )
+    .command("gpu", "Hybrid GPU governance, smart scheduling, doctor audit, and leases", (gpuYargs) => {
+      return gpuYargs
+        .command(
+          "status",
+          "Show shadow-aware real-time GPU telemetry across Slurm, Docker, host, and faults",
+          (cmd) =>
+            cmd
+              .option("cluster", {
+                type: "string",
+                description: "Target cluster ID",
+              })
+              .option("node", {
+                type: "string",
+                description: "Filter by GPU node name",
+              })
+              .option("refresh", {
+                type: "boolean",
+                description: "Bypass short telemetry cache and force fresh probe",
+                default: false,
+              }),
+          async (argv) => {
+            await runAction(argv, (ctx) =>
+              handleGpuStatus(ctx, {
+                cluster: argv.cluster,
+                node: argv.node,
+                refresh: argv.refresh,
+              }),
+            );
+          },
+        )
+        .command(
+          "recommend",
+          "Run 4-dimensional smart GPU recommendation with quota & shared-cache integration",
+          (cmd) =>
+            cmd
+              .option("vram", {
+                type: "string",
+                demandOption: true,
+                description: "Required VRAM per GPU (e.g. 24G, 16GB, 12288M)",
+              })
+              .option("gpus", {
+                type: "number",
+                demandOption: true,
+                description: "Number of GPUs required",
+              })
+              .option("for", {
+                type: "string",
+                choices: ["slurm", "container"] as const,
+                default: "slurm" as const,
+                description: "Workload launch mode (slurm or container)",
+              })
+              .option("cluster", {
+                type: "string",
+                description: "Target cluster ID",
+              })
+              .option("arch", {
+                type: "string",
+                description: "Preferred GPU model substring (e.g. 4090, A100, H100)",
+              })
+              .option("min-ram", {
+                type: "string",
+                description: "Minimum host available RAM (e.g. 32G)",
+              })
+              .option("min-disk-gb", {
+                type: "number",
+                description: "Minimum free data disk headroom in GiB",
+              })
+              .option("prefer-node", {
+                type: "string",
+                description: "Preferred node name tiebreaker",
+              }),
+          async (argv) => {
+            await runAction(argv, (ctx) =>
+              handleGpuRecommend(ctx, {
+                cluster: argv.cluster,
+                vram: argv.vram,
+                gpus: argv.gpus,
+                for: argv.for,
+                arch: argv.arch,
+                minRam: argv.minRam,
+                minDiskGb: argv.minDiskGb,
+                preferNode: argv.preferNode,
+              }),
+            );
+          },
+        )
+        .command(
+          "doctor",
+          "Audit Xid/rev-ff hardware faults, sustained idle-holding GPUs, and protected service health",
+          (cmd) =>
+            cmd
+              .option("cluster", {
+                type: "string",
+                description: "Target cluster ID",
+              })
+              .option("node", {
+                type: "string",
+                description: "Filter audit to a single node",
+              }),
+          async (argv) => {
+            await runAction(argv, (ctx) =>
+              handleGpuDoctor(ctx, {
+                cluster: argv.cluster,
+                node: argv.node,
+              }),
+            );
+          },
+        )
+        .command("lease", "Manage lightweight GPU leases, FIFO queue, and zero-residue release", (leaseYargs) => {
+          return leaseYargs
+            .command(
+              "list",
+              "List GPU leases",
+              (cmd) =>
+                cmd
+                  .option("cluster", { type: "string", description: "Target cluster ID" })
+                  .option("node", { type: "string", description: "Filter by node name" })
+                  .option("status", {
+                    type: "string",
+                    choices: ["queued", "active", "releasing", "released", "expired", "cancelled"],
+                    description: "Filter by lease status",
+                  })
+                  .option("user", { type: "string", description: "Filter by requester user ID" }),
+              async (argv) => {
+                await runAction(argv, (ctx) =>
+                  handleGpuLeaseList(ctx, {
+                    cluster: argv.cluster,
+                    node: argv.node,
+                    status: argv.status,
+                    user: argv.user,
+                  }),
+                );
+              },
+            )
+            .command(
+              "queue",
+              "Show active and queued GPU leases in queue order",
+              (cmd) =>
+                cmd
+                  .option("cluster", { type: "string", description: "Target cluster ID" })
+                  .option("node", { type: "string", description: "Filter by node name" }),
+              async (argv) => {
+                await runAction(argv, (ctx) =>
+                  handleGpuLeaseList(ctx, {
+                    cluster: argv.cluster,
+                    node: argv.node,
+                    queueOnly: true,
+                  }),
+                );
+              },
+            )
+            .command(
+              "request",
+              "Request a lightweight GPU lease (POST /mis/api/gpu/leases/request)",
+              (cmd) =>
+                cmd
+                  .option("node", { type: "string", demandOption: true, description: "Target GPU node name" })
+                  .option("gpus", {
+                    type: "string",
+                    demandOption: true,
+                    description: "Comma-separated GPU indices (e.g. 0,1)",
+                  })
+                  .option("purpose", {
+                    type: "string",
+                    default: "Interactive GPU session",
+                    description: "Workload purpose",
+                  })
+                  .option("mode", {
+                    type: "string",
+                    choices: ["container", "slurm", "exclusive"] as const,
+                    default: "container" as const,
+                    description: "Workload mode",
+                  })
+                  .option("duration", { type: "number", description: "Lease duration in minutes (default 240)" })
+                  .option("cluster", { type: "string", description: "Target cluster ID" })
+                  .option("user", { type: "string", description: "Admin-only: request lease on behalf of user ID" })
+                  .option("account", { type: "string", description: "Optional OpenSCOW account name" })
+                  .option("yield", {
+                    type: "boolean",
+                    default: false,
+                    description: "Willing to yield via YIELD_GPU.flag",
+                  })
+                  .option("yield-flag-path", { type: "string", description: "Custom YIELD_GPU.flag path" })
+                  .option("priority", { type: "number", description: "Admin-only queue priority" }),
+              async (argv) => {
+                await runAction(argv, (ctx) =>
+                  handleGpuLeaseRequest(ctx, {
+                    cluster: argv.cluster,
+                    node: argv.node,
+                    gpus: argv.gpus,
+                    user: argv.user,
+                    account: argv.account,
+                    purpose: argv.purpose,
+                    mode: argv.mode,
+                    duration: argv.duration,
+                    yield: argv.yield,
+                    yieldFlagPath: argv.yieldFlagPath,
+                    priority: argv.priority,
+                  }),
+                );
+              },
+            )
+            .command(
+              "release <leaseId>",
+              "Release a GPU lease after zero-residue PID verification",
+              (cmd) =>
+                cmd
+                  .positional("leaseId", { type: "string", demandOption: true, description: "Lease ID" })
+                  .option("force-override", {
+                    type: "boolean",
+                    default: false,
+                    description: "Admin-only: override release gate when PIDs remain "
+                      + "(requires --reason, never kills processes)",
+                  })
+                  .option("reason", {
+                    type: "string",
+                    description: "Audit reason (mandatory with --force-override)",
+                  }),
+              async (argv) => {
+                await runAction(argv, (ctx) =>
+                  handleGpuLeaseRelease(ctx, {
+                    leaseId: argv.leaseId,
+                    forceOverride: argv.forceOverride,
+                    reason: argv.reason,
+                  }),
+                );
+              },
+            )
+            .command(
+              "cancel <leaseId>",
+              "Cancel a queued GPU lease",
+              (cmd) =>
+                cmd
+                  .positional("leaseId", { type: "string", demandOption: true, description: "Lease ID" })
+                  .option("reason", { type: "string", description: "Optional cancellation reason" }),
+              async (argv) => {
+                await runAction(argv, (ctx) =>
+                  handleGpuLeaseCancel(ctx, {
+                    leaseId: argv.leaseId,
+                    reason: argv.reason,
+                  }),
+                );
+              },
+            )
+            .command(
+              "audit",
+              "Show immutable GPU lease audit trail",
+              (cmd) =>
+                cmd
+                  .option("lease-id", { type: "string", description: "Filter by lease ID" })
+                  .option("cluster", { type: "string", description: "Filter by cluster ID" })
+                  .option("limit", { type: "number", description: "Max entries (1-200)" }),
+              async (argv) => {
+                await runAction(argv, (ctx) =>
+                  handleGpuLeaseAudit(ctx, {
+                    leaseId: argv.leaseId,
+                    cluster: argv.cluster,
+                    limit: argv.limit,
+                  }),
+                );
+              },
+            )
+            .demandCommand(1, "Specify a lease subcommand: list, queue, request, release, cancel, audit");
+        })
+        .demandCommand(1, "Specify a gpu subcommand: status, recommend, doctor, lease");
+    })
+    .command("mcp", "Run the thin OpenSCOW GPU Governance MCP server adapter", (mcpYargs) => {
+      return mcpYargs
+        .command(
+          "serve",
+          "Start JSON-RPC 2.0 MCP server over stdio wrapping authenticated OpenSCOW APIs",
+          (cmd) => cmd,
+          async (argv) => {
+            await runAction(argv, async (ctx) => {
+              startMcpStdioServer(ctx);
+            });
+          },
+        )
+        .demandCommand(1, "Specify an mcp subcommand: serve");
+    });
 }
 
 export function getCliVersion(): string {
@@ -731,7 +1022,7 @@ export async function runAdminCli(
     .scriptName(scriptName)
     .version(version)
     .strict()
-    .demandCommand(1, "Specify a command: auth, user, account, quota, job, cluster, audit, health")
+    .demandCommand(1, "Specify a command: auth, user, account, quota, job, cluster, audit, health, gpu, mcp")
     .help()
     .exitProcess(exitProcess)
     .fail((msg, err) => {

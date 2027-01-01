@@ -25,6 +25,8 @@ import { User } from "src/entities/User";
 import { UserAccount } from "src/entities/UserAccount";
 
 import { Cluster } from "./Cluster";
+import { GpuLease } from "./GpuLease";
+import { GpuLeaseAuditLog } from "./GpuLeaseAuditLog";
 
 export const entities = [
   UserAccount,
@@ -41,4 +43,6 @@ export const entities = [
   SystemState,
   QueryCache,
   Cluster,
+  GpuLease,
+  GpuLeaseAuditLog,
 ];
