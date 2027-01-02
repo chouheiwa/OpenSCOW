@@ -16,6 +16,7 @@ import {
   ClusterOutlined,
   DatabaseOutlined,
   LinkOutlined,
+  ThunderboltOutlined,
 } from "@ant-design/icons";
 import { NavItemProps } from "@scow/lib-web/build/layouts/base/types";
 import { NavIcon } from "@scow/lib-web/build/layouts/icon";
@@ -181,6 +182,11 @@ export const userRoutes: (
       Icon: DatabaseOutlined,
       text: t("routes.sharedStorage"),
       path: "/storage",
+    }] : []),
+    ...(publicConfig.ENABLE_GPU_GOVERNANCE && currentClusters.length > 0 ? [{
+      Icon: ThunderboltOutlined,
+      text: t("routes.gpuGovernance"),
+      path: "/gpu",
     }] : []),
     ...(publicConfig.NAV_LINKS && publicConfig.NAV_LINKS.length > 0
       ? publicConfig.NAV_LINKS.map((link) => {

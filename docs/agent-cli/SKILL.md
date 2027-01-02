@@ -165,6 +165,33 @@ scow-admin audit list --type account --account lab_vision --operator admin --jso
 scow-admin health --json
 ```
 
+### 7. 混合 GPU 治理、智能选卡、健康体检与轻量租约 (`gpu` / `mcp`)
+> **安全红线**：默认仅提供影子感知可见性、软避让、闲置占卡告警与释放零残留校验，**绝不自动 kill 任何非 Slurm 容器或宿主机进程**。管理员 `--force-override` 释放仅修改租约元数据，必须提供 `--reason` 并写入审计日志。
+
+```bash
+# 查看影子感知实时 GPU 态势（区分 Slurm 作业 / Docker 容器 / 宿主机进程 / 硬件故障 + 内存与磁盘余量）
+labctl gpu status --json
+
+# 四维智能选卡（自动避让故障卡、受保护容器卡与影子占卡，注入共享缓存环境变量与线程上限）
+labctl gpu recommend --vram 24G --gpus 1 --for slurm --json
+labctl gpu recommend --vram 16G --gpus 2 --for container --arch 4090 --json
+
+# 一键体检（Xid/rev ff 硬件故障、持续 0% 利用率闲置占卡、受保护基础设施服务基线与磁盘/内存余量）
+labctl gpu doctor --json
+
+# 轻量 GPU 租约管理（申请 / 排队 / 零残留释放校验 / 取消 / 审计）
+labctl gpu lease list --json
+labctl gpu lease queue --json
+labctl gpu lease request --node gpu-node-01 --gpus 0 --mode container --duration 240 --purpose "LoRA debug" --yield --dry-run --json
+labctl gpu lease release lease-a1b2c3d4 --json
+labctl gpu lease cancel lease-a1b2c3d4 --dry-run --json
+labctl gpu lease audit --lease-id lease-a1b2c3d4 --json
+
+# 启动标准 MCP stdio 适配器供外部 AI Agent（如显卡调度机器人）接入
+labctl mcp serve
+# 或直接调用独立二进制入口：scow-mcp
+```
+
 ---
 
 ## 四、推荐标准操作流（SOP）

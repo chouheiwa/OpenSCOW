@@ -74,6 +74,14 @@ import type { GetChargeRecordsTotalCountSchema } from "src/pages/api/finance/get
 import type { GetUsedPayTypesSchema } from "src/pages/api/finance/getUsedPayTypes";
 import type { FinancePaySchema } from "src/pages/api/finance/pay";
 import type { GetPaymentsSchema } from "src/pages/api/finance/payments";
+import type { RunGpuDoctorSchema } from "src/pages/api/gpu/doctor";
+import type { GetGpuLeaseAuditSchema } from "src/pages/api/gpu/leases/audit";
+import type { CancelGpuLeaseSchema } from "src/pages/api/gpu/leases/cancel";
+import type { ListGpuLeasesSchema } from "src/pages/api/gpu/leases/index";
+import type { ReleaseGpuLeaseSchema } from "src/pages/api/gpu/leases/release";
+import type { RequestGpuLeaseSchema } from "src/pages/api/gpu/leases/request";
+import type { RecommendGpusSchema } from "src/pages/api/gpu/recommend";
+import type { GetGpuStatusSchema } from "src/pages/api/gpu/status";
 import type { CompleteInitSchema } from "src/pages/api/init/completeInit";
 import type { CreateInitAdminSchema } from "src/pages/api/init/createInitAdmin";
 import type { InitGetAccountsSchema } from "src/pages/api/init/getAccounts";
@@ -205,6 +213,14 @@ export const api = {
   getRunningJobs: apiClient.fromTypeboxRoute<typeof GetRunningJobsSchema>("GET", "/api/job/runningJobs"),
   getCustomEventTypes: apiClient.fromTypeboxRoute<typeof GetCustomEventTypesSchema>("GET", "/api/log/getCustomEventTypes"),
   getOperationLogs: apiClient.fromTypeboxRoute<typeof GetOperationLogsSchema>("GET", "/api/log/getOperationLog"),
+  getGpuStatus: apiClient.fromTypeboxRoute<typeof GetGpuStatusSchema>("GET", "/api/gpu/status"),
+  recommendGpus: apiClient.fromTypeboxRoute<typeof RecommendGpusSchema>("POST", "/api/gpu/recommend"),
+  runGpuDoctor: apiClient.fromTypeboxRoute<typeof RunGpuDoctorSchema>("GET", "/api/gpu/doctor"),
+  listGpuLeases: apiClient.fromTypeboxRoute<typeof ListGpuLeasesSchema>("GET", "/api/gpu/leases"),
+  requestGpuLease: apiClient.fromTypeboxRoute<typeof RequestGpuLeaseSchema>("POST", "/api/gpu/leases/request"),
+  releaseGpuLease: apiClient.fromTypeboxRoute<typeof ReleaseGpuLeaseSchema>("POST", "/api/gpu/leases/release"),
+  cancelGpuLease: apiClient.fromTypeboxRoute<typeof CancelGpuLeaseSchema>("POST", "/api/gpu/leases/cancel"),
+  getGpuLeaseAudit: apiClient.fromTypeboxRoute<typeof GetGpuLeaseAuditSchema>("GET", "/api/gpu/leases/audit"),
   changeEmail: apiClient.fromTypeboxRoute<typeof ChangeEmailSchema>("PATCH", "/api/profile/changeEmail"),
   changePassword: apiClient.fromTypeboxRoute<typeof ChangePasswordSchema>("PATCH", "/api/profile/changePassword"),
   checkPassword: apiClient.fromTypeboxRoute<typeof CheckPasswordSchema>("GET", "/api/profile/checkPassword"),

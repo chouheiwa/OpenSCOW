@@ -235,3 +235,244 @@ export interface ValidateTokenUserInfo {
     role: number;
   }[];
 }
+
+export interface GpuProcessCliInfo {
+  pid: number;
+  uid: number;
+  username: string;
+  displayName: string;
+  command: string;
+  usedMemoryMb: number;
+  ownershipClass: string;
+  slurmJobId: string;
+  slurmPartition: string;
+  containerId: string;
+  containerName: string;
+  containerImage: string;
+  inferredOwner: string;
+  isProtected: boolean;
+  protectedPattern: string;
+}
+
+export interface GpuDeviceCliInfo {
+  index: number;
+  uuid: string;
+  name: string;
+  pciBusId: string;
+  memoryUsedMb: number;
+  memoryTotalMb: number;
+  memoryFreeMb: number;
+  utilizationGpuPercent: number;
+  utilizationMemoryPercent: number;
+  temperatureC: number;
+  powerDrawW: number;
+  powerLimitW: number;
+  ownershipClass: string;
+  ownerUser: string;
+  ownerDisplayName: string;
+  slurmJobId: string;
+  slurmPartition: string;
+  containerName: string;
+  containerImage: string;
+  isProtected: boolean;
+  idleWarning: boolean;
+  idleHoldingMinutes: number;
+  faultReason: string;
+  activeLeaseId: string;
+  activeLeaseUser: string;
+  processes: GpuProcessCliInfo[];
+}
+
+export interface NodeDiskCliInfo {
+  mountPoint: string;
+  filesystem: string;
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  usePercent: number;
+  isRoot: boolean;
+  isDataMount: boolean;
+  belowSafetyMargin: boolean;
+  safetyMarginGb: number;
+}
+
+export interface NodeGpuCliTelemetry {
+  nodeName: string;
+  host: string;
+  partition: string;
+  costWeight: number;
+  reachable: boolean;
+  errorMessage: string;
+  collectedAt: string;
+  hostRamTotalMb: number;
+  hostRamAvailableMb: number;
+  hostRamBelowMargin: boolean;
+  disks: NodeDiskCliInfo[];
+  gpus: GpuDeviceCliInfo[];
+  hardwareFaults: {
+    nodeName: string;
+    pciBusId: string;
+    source: string;
+    xidCode: number;
+    severity: string;
+    message: string;
+  }[];
+  protectedServices: {
+    name: string;
+    kind: string;
+    status: string;
+    matchedPattern: string;
+    detail: string;
+  }[];
+}
+
+export interface GpuStatusCliResponse {
+  enabled: boolean;
+  cluster: string;
+  collectedAt: string;
+  summary: {
+    totalNodes: number;
+    reachableNodes: number;
+    totalGpus: number;
+    idleGpus: number;
+    slurmGpus: number;
+    dockerGpus: number;
+    hostGpus: number;
+    faultedGpus: number;
+    idleWarningGpus: number;
+    activeLeases: number;
+    queuedLeases: number;
+  };
+  nodes: NodeGpuCliTelemetry[];
+  storageGuidance?: {
+    quotaChecked: boolean;
+    username: string;
+    usedGb: number;
+    softGb: number;
+    hardGb: number;
+    status: string;
+    nearOrOverQuota: boolean;
+    warningMessage: string;
+    sharedCacheEnv: Record<string, string>;
+  };
+  protectedPatterns: string[];
+}
+
+export interface GpuRecommendCliCandidate {
+  nodeName: string;
+  host: string;
+  partition: string;
+  recommendedGpuIndices: number[];
+  cudaVisibleDevices: string;
+  forbiddenGpuIndices: number[];
+  gpuModel: string;
+  minFreeVramMb: number;
+  hostRamAvailableMb: number;
+  dataDiskFreeGb: number;
+  rootDiskFreeGb: number;
+  ompNumThreads: number;
+  mklNumThreads: number;
+  scoreBreakdown: {
+    healthPolicyScore: number;
+    vramArchScore: number;
+    ramDiskQuotaScore: number;
+    costBalanceScore: number;
+    totalScore: number;
+  };
+  envVars: Record<string, string>;
+  launchSnippet: string;
+  warnings: string[];
+  reasons: string[];
+}
+
+export interface GpuRecommendCliResponse {
+  enabled: boolean;
+  cluster: string;
+  mode: string;
+  best?: GpuRecommendCliCandidate;
+  candidates: GpuRecommendCliCandidate[];
+  rejectedNodes: { nodeName: string; reason: string }[];
+  warnings: string[];
+}
+
+export interface GpuDoctorCliResponse {
+  enabled: boolean;
+  cluster: string;
+  checkedAt: string;
+  overallStatus: string;
+  criticalCount: number;
+  warningCount: number;
+  infoCount: number;
+  findings: {
+    severity: string;
+    category: string;
+    nodeName: string;
+    gpuIndex?: number;
+    subject: string;
+    message: string;
+    recommendation: string;
+    protectedService: boolean;
+  }[];
+  summary: GpuStatusCliResponse["summary"];
+}
+
+export interface GpuLeaseCliInfo {
+  leaseId: string;
+  cluster: string;
+  nodeName: string;
+  gpuIndices: number[];
+  requesterUserId: string;
+  requesterName: string;
+  accountName: string;
+  purpose: string;
+  workloadMode: string;
+  status: string;
+  priority: number;
+  durationMinutes: number;
+  yieldWilling: boolean;
+  yieldFlagPath: string;
+  createdAt: string;
+  activatedAt: string;
+  expiresAt: string;
+  releasedAt: string;
+  releaseResidueChecked: boolean;
+  releaseOverrideBy: string;
+  releaseOverrideReason: string;
+  queuePosition: number;
+}
+
+export interface GpuLeaseListCliResponse {
+  cluster: string;
+  leases: GpuLeaseCliInfo[];
+}
+
+export interface GpuLeaseRequestCliResponse {
+  lease: GpuLeaseCliInfo;
+  warnings: string[];
+}
+
+export interface GpuLeaseReleaseCliResponse {
+  released: boolean;
+  lease: GpuLeaseCliInfo;
+  remainingProcesses: GpuProcessCliInfo[];
+  message: string;
+  promotedLeaseIds: string[];
+}
+
+export interface GpuLeaseCancelCliResponse {
+  lease: GpuLeaseCliInfo;
+  promotedLeaseIds: string[];
+}
+
+export interface GpuLeaseAuditCliResponse {
+  entries: {
+    id: number;
+    leaseId: string;
+    cluster: string;
+    action: string;
+    actorUserId: string;
+    actorRole: string;
+    details: string;
+    createdAt: string;
+  }[];
+}

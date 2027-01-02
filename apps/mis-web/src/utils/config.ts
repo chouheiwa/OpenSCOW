@@ -119,6 +119,11 @@ export interface PublicRuntimeConfig {
     defaultInodeSoft: number;
     defaultInodeHard: number;
   };
+
+  GPU_GOVERNANCE?: {
+    enabled: boolean;
+    clusterId?: string;
+  };
 }
 
 export const runtimeConfig: ServerRuntimeConfig = getConfig().serverRuntimeConfig;

@@ -13,6 +13,7 @@
 import { GetConfigFn, getConfigFromFile } from "@scow/lib-config";
 import { Static, Type } from "@sinclair/typebox";
 import { DEFAULT_CONFIG_BASE_PATH } from "src/constants";
+import { GpuGovernanceConfigSchema } from "src/gpuGovernance";
 import { createI18nStringSchema } from "src/i18n";
 import { checkUiExtensionConfig, UiExtensionConfigSchema } from "src/uiExtensions";
 
@@ -228,6 +229,8 @@ export const MisConfigSchema = Type.Object({
       default: "/usr/local/bin/lab-quota-sync",
     })),
   }, { default: {}, description: "Linux 原生 ext4 磁盘配额管理配置" })),
+
+  gpuGovernance: Type.Optional(GpuGovernanceConfigSchema),
 
 });
 

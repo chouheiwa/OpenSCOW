@@ -54,6 +54,13 @@ import type { QueryFileTransferProgressSchema } from "src/pages/api/file/queryFi
 import type { StartFileTransferSchema } from "src/pages/api/file/startFileTransfer";
 import type { TerminateFileTransferSchema } from "src/pages/api/file/terminateFileTransfer";
 import type { UploadFileSchema } from "src/pages/api/file/upload";
+import type { RunPortalGpuDoctorSchema } from "src/pages/api/gpu/doctor";
+import type { CancelPortalGpuLeaseSchema } from "src/pages/api/gpu/leases/cancel";
+import type { ListPortalGpuLeasesSchema } from "src/pages/api/gpu/leases/index";
+import type { ReleasePortalGpuLeaseSchema } from "src/pages/api/gpu/leases/release";
+import type { RequestPortalGpuLeaseSchema } from "src/pages/api/gpu/leases/request";
+import type { RecommendPortalGpusSchema } from "src/pages/api/gpu/recommend";
+import type { GetPortalGpuStatusSchema } from "src/pages/api/gpu/status";
 import type { CancelJobSchema } from "src/pages/api/job/cancelJob";
 import type { DeleteJobTemplateSchema } from "src/pages/api/job/deleteJobTemplate";
 import type { GetAccountsSchema } from "src/pages/api/job/getAccounts";
@@ -126,4 +133,11 @@ export const api = {
   changePassword: apiClient.fromTypeboxRoute<typeof ChangePasswordSchema>("PATCH", "/api/profile/changePassword"),
   checkPassword: apiClient.fromTypeboxRoute<typeof CheckPasswordSchema>("GET", "/api/profile/checkPassword"),
   getSharedStorageInfo: apiClient.fromTypeboxRoute<typeof GetSharedStorageInfoSchema>("GET", "/api/storage/getSharedStorageInfo"),
+  getGpuStatus: apiClient.fromTypeboxRoute<typeof GetPortalGpuStatusSchema>("GET", "/api/gpu/status"),
+  recommendGpus: apiClient.fromTypeboxRoute<typeof RecommendPortalGpusSchema>("POST", "/api/gpu/recommend"),
+  runGpuDoctor: apiClient.fromTypeboxRoute<typeof RunPortalGpuDoctorSchema>("GET", "/api/gpu/doctor"),
+  listGpuLeases: apiClient.fromTypeboxRoute<typeof ListPortalGpuLeasesSchema>("GET", "/api/gpu/leases"),
+  requestGpuLease: apiClient.fromTypeboxRoute<typeof RequestPortalGpuLeaseSchema>("POST", "/api/gpu/leases/request"),
+  releaseGpuLease: apiClient.fromTypeboxRoute<typeof ReleasePortalGpuLeaseSchema>("POST", "/api/gpu/leases/release"),
+  cancelGpuLease: apiClient.fromTypeboxRoute<typeof CancelPortalGpuLeaseSchema>("POST", "/api/gpu/leases/cancel"),
 };

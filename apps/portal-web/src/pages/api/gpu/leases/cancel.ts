@@ -1,0 +1,91 @@
+/**
+ * Copyright (c) 2022 Peking University and Peking University Institute for Computing and Digital Economy
+ * OpenSCOW is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+
+import { typeboxRouteSchema } from "@ddadaal/next-typed-api-routes-runtime";
+import { asyncUnaryCall } from "@ddadaal/tsgrpc-client";
+import { status } from "@grpc/grpc-js";
+import { OperationResult, OperationType } from "@scow/lib-operation-log/build/index";
+import { GpuGovernanceServiceClient } from "@scow/protos/build/server/gpu_governance";
+import { Type } from "@sinclair/typebox";
+import { authenticate } from "src/auth/server";
+import { GpuLeaseInfoSchema } from "src/models/gpuGovernance";
+import { callLog } from "src/server/operationLog";
+import { getMisClient } from "src/utils/client";
+import { route } from "src/utils/route";
+import { handlegRPCError, parseIp } from "src/utils/server";
+
+export const CancelPortalGpuLeaseSchema = typeboxRouteSchema({
+  method: "POST",
+
+  body: Type.Object({
+    leaseId: Type.String({ minLength: 1 }),
+    reason: Type.Optional(Type.String()),
+  }),
+
+  responses: {
+    200: Type.Object({
+      lease: GpuLeaseInfoSchema,
+      promotedLeaseIds: Type.Array(Type.String()),
+    }),
+    403: Type.Object({ code: Type.Literal("FORBIDDEN"), message: Type.String() }),
+    404: Type.Object({ code: Type.Literal("NOT_FOUND"), message: Type.String() }),
+    409: Type.Object({ code: Type.Literal("CONFLICT"), message: Type.String() }),
+    503: Type.Object({ code: Type.Literal("MIS_UNAVAILABLE"), message: Type.String() }),
+  },
+});
+
+const auth = authenticate(() => true);
+
+export default route(CancelPortalGpuLeaseSchema, async (req, res) => {
+  const info = await auth(req, res);
+  if (!info) { return; }
+
+  if (!getMisClient) {
+    return { 503: { code: "MIS_UNAVAILABLE" as const, message: "MIS backend is not configured for Portal." } };
+  }
+
+  const client = getMisClient(GpuGovernanceServiceClient);
+  const logPayload = {
+    operatorUserId: info.identityId,
+    operatorIp: parseIp(req) ?? "",
+    operationTypeName: OperationType.customEvent,
+    operationTypePayload: {
+      type: "gpu_lease_cancel",
+      name: { i18n: { default: "Cancel GPU Lease", zhCn: "取消 GPU 排队租约", en: "Cancel GPU Lease" } },
+      content: {
+        i18n: {
+          default: `Cancel lease ${req.body.leaseId}`,
+          zhCn: `取消 GPU 排队租约 ${req.body.leaseId}`,
+          en: `Cancel lease ${req.body.leaseId}`,
+        },
+      },
+    },
+  };
+
+  return await asyncUnaryCall(client, "cancelGpuLease", {
+    leaseId: req.body.leaseId,
+    actorUserId: info.identityId,
+    actorRole: "user",
+    isAdmin: false,
+    reason: req.body.reason || undefined,
+  }).then(async (reply) => {
+    await callLog(logPayload, OperationResult.SUCCESS).catch(() => undefined);
+    return { 200: { lease: reply.lease!, promotedLeaseIds: reply.promotedLeaseIds } };
+  }, async (err) => {
+    await callLog(logPayload, OperationResult.FAIL).catch(() => undefined);
+    return handlegRPCError({
+      [status.PERMISSION_DENIED]: (e) => ({ 403: { code: "FORBIDDEN" as const, message: e.details } }),
+      [status.NOT_FOUND]: (e) => ({ 404: { code: "NOT_FOUND" as const, message: e.details } }),
+      [status.FAILED_PRECONDITION]: (e) => ({ 409: { code: "CONFLICT" as const, message: e.details } }),
+    })(err);
+  });
+});

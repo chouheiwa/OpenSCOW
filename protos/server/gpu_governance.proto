@@ -1,0 +1,372 @@
+/**
+ * Copyright (c) 2022 Peking University and Peking University Institute for Computing and Digital Economy
+ * OpenSCOW is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+
+syntax = "proto3";
+
+package scow.server;
+
+message GpuProcessInfo {
+  uint32 pid = 1;
+  uint32 uid = 2;
+  string username = 3;
+  string display_name = 4;
+  string command = 5;
+  uint64 used_memory_mb = 6;
+  // slurm_job | docker_container | host_process
+  string ownership_class = 7;
+  string slurm_job_id = 8;
+  string slurm_partition = 9;
+  string container_id = 10;
+  string container_name = 11;
+  string container_image = 12;
+  string inferred_owner = 13;
+  bool is_protected = 14;
+  string protected_pattern = 15;
+}
+
+message GpuDeviceTelemetry {
+  uint32 index = 1;
+  string uuid = 2;
+  string name = 3;
+  string pci_bus_id = 4;
+  uint64 memory_used_mb = 5;
+  uint64 memory_total_mb = 6;
+  uint64 memory_free_mb = 7;
+  double utilization_gpu_percent = 8;
+  double utilization_memory_percent = 9;
+  double temperature_c = 10;
+  double power_draw_w = 11;
+  double power_limit_w = 12;
+  // idle | slurm_job | docker_container | host_process | hardware_fault
+  string ownership_class = 13;
+  string owner_user = 14;
+  string owner_display_name = 15;
+  string slurm_job_id = 16;
+  string slurm_partition = 17;
+  string container_name = 18;
+  string container_image = 19;
+  bool is_protected = 20;
+  bool idle_warning = 21;
+  uint32 idle_holding_minutes = 22;
+  string fault_reason = 23;
+  string active_lease_id = 24;
+  string active_lease_user = 25;
+  repeated GpuProcessInfo processes = 26;
+}
+
+message NodeDiskHeadroom {
+  string mount_point = 1;
+  string filesystem = 2;
+  uint64 total_bytes = 3;
+  uint64 used_bytes = 4;
+  uint64 available_bytes = 5;
+  double use_percent = 6;
+  bool is_root = 7;
+  bool is_data_mount = 8;
+  bool below_safety_margin = 9;
+  double safety_margin_gb = 10;
+}
+
+message HardwareFaultInfo {
+  string node_name = 1;
+  string pci_bus_id = 2;
+  // xid | pci_rev_ff | nvidia_smi_error
+  string source = 3;
+  uint32 xid_code = 4;
+  // critical | warning
+  string severity = 5;
+  string message = 6;
+}
+
+message ProtectedServiceStatus {
+  string name = 1;
+  // systemd | docker | process
+  string kind = 2;
+  // healthy | missing | degraded
+  string status = 3;
+  string matched_pattern = 4;
+  string detail = 5;
+}
+
+message NodeGpuTelemetry {
+  string node_name = 1;
+  string host = 2;
+  string partition = 3;
+  double cost_weight = 4;
+  bool reachable = 5;
+  string error_message = 6;
+  string collected_at = 7;
+  uint64 host_ram_total_mb = 8;
+  uint64 host_ram_available_mb = 9;
+  bool host_ram_below_margin = 10;
+  repeated NodeDiskHeadroom disks = 11;
+  repeated GpuDeviceTelemetry gpus = 12;
+  repeated HardwareFaultInfo hardware_faults = 13;
+  repeated ProtectedServiceStatus protected_services = 14;
+}
+
+message GpuTelemetrySummary {
+  uint32 total_nodes = 1;
+  uint32 reachable_nodes = 2;
+  uint32 total_gpus = 3;
+  uint32 idle_gpus = 4;
+  uint32 slurm_gpus = 5;
+  uint32 docker_gpus = 6;
+  uint32 host_gpus = 7;
+  uint32 faulted_gpus = 8;
+  uint32 idle_warning_gpus = 9;
+  uint32 active_leases = 10;
+  uint32 queued_leases = 11;
+}
+
+message UserStorageGuidance {
+  bool quota_checked = 1;
+  string username = 2;
+  double used_gb = 3;
+  double soft_gb = 4;
+  double hard_gb = 5;
+  string status = 6;
+  bool near_or_over_quota = 7;
+  string warning_message = 8;
+  map<string, string> shared_cache_env = 9;
+}
+
+message GetGpuTelemetryRequest {
+  optional string cluster = 1;
+  optional string node_name = 2;
+  optional string user_id = 3;
+  optional bool force_refresh = 4;
+}
+
+message GetGpuTelemetryResponse {
+  bool enabled = 1;
+  string cluster = 2;
+  string collected_at = 3;
+  GpuTelemetrySummary summary = 4;
+  repeated NodeGpuTelemetry nodes = 5;
+  optional UserStorageGuidance storage_guidance = 6;
+  repeated string protected_patterns = 7;
+}
+
+message RecommendScoreBreakdown {
+  double health_policy_score = 1;
+  double vram_arch_score = 2;
+  double ram_disk_quota_score = 3;
+  double cost_balance_score = 4;
+  double total_score = 5;
+}
+
+message GpuRecommendationCandidate {
+  string node_name = 1;
+  string host = 2;
+  string partition = 3;
+  repeated uint32 recommended_gpu_indices = 4;
+  string cuda_visible_devices = 5;
+  repeated uint32 forbidden_gpu_indices = 6;
+  string gpu_model = 7;
+  uint64 min_free_vram_mb = 8;
+  uint64 host_ram_available_mb = 9;
+  double data_disk_free_gb = 10;
+  double root_disk_free_gb = 11;
+  uint32 omp_num_threads = 12;
+  uint32 mkl_num_threads = 13;
+  RecommendScoreBreakdown score_breakdown = 14;
+  map<string, string> env_vars = 15;
+  string launch_snippet = 16;
+  repeated string warnings = 17;
+  repeated string reasons = 18;
+}
+
+message RejectedNodeReason {
+  string node_name = 1;
+  string reason = 2;
+}
+
+message RecommendGpusRequest {
+  optional string cluster = 1;
+  string user_id = 2;
+  uint64 vram_mb = 3;
+  uint32 gpu_count = 4;
+  // slurm | container
+  string mode = 5;
+  optional string preferred_architecture = 6;
+  optional uint64 min_host_ram_mb = 7;
+  optional double min_data_disk_gb = 8;
+  optional string prefer_node = 9;
+}
+
+message RecommendGpusResponse {
+  bool enabled = 1;
+  string cluster = 2;
+  string mode = 3;
+  optional GpuRecommendationCandidate best = 4;
+  repeated GpuRecommendationCandidate candidates = 5;
+  repeated RejectedNodeReason rejected_nodes = 6;
+  optional UserStorageGuidance storage_guidance = 7;
+  repeated string warnings = 8;
+}
+
+message GpuDoctorFinding {
+  // critical | warning | info
+  string severity = 1;
+  // hardware_fault | idle_holding | protected_service | disk_margin | ram_margin | lease_hygiene | node_unreachable
+  string category = 2;
+  string node_name = 3;
+  optional uint32 gpu_index = 4;
+  string subject = 5;
+  string message = 6;
+  string recommendation = 7;
+  bool protected_service = 8;
+}
+
+message RunGpuDoctorRequest {
+  optional string cluster = 1;
+  optional string node_name = 2;
+}
+
+message RunGpuDoctorResponse {
+  bool enabled = 1;
+  string cluster = 2;
+  string checked_at = 3;
+  // healthy | degraded | critical
+  string overall_status = 4;
+  uint32 critical_count = 5;
+  uint32 warning_count = 6;
+  uint32 info_count = 7;
+  repeated GpuDoctorFinding findings = 8;
+  GpuTelemetrySummary summary = 9;
+}
+
+message GpuLeaseInfo {
+  string lease_id = 1;
+  string cluster = 2;
+  string node_name = 3;
+  repeated uint32 gpu_indices = 4;
+  string requester_user_id = 5;
+  string requester_name = 6;
+  string account_name = 7;
+  string purpose = 8;
+  // container | slurm | exclusive
+  string workload_mode = 9;
+  // queued | active | releasing | released | expired | cancelled
+  string status = 10;
+  int32 priority = 11;
+  uint32 duration_minutes = 12;
+  bool yield_willing = 13;
+  string yield_flag_path = 14;
+  string created_at = 15;
+  string activated_at = 16;
+  string expires_at = 17;
+  string released_at = 18;
+  bool release_residue_checked = 19;
+  string release_override_by = 20;
+  string release_override_reason = 21;
+  uint32 queue_position = 22;
+}
+
+message GpuLeaseAuditEntry {
+  uint64 id = 1;
+  string lease_id = 2;
+  string cluster = 3;
+  string action = 4;
+  string actor_user_id = 5;
+  string actor_role = 6;
+  string details = 7;
+  string created_at = 8;
+}
+
+message ListGpuLeasesRequest {
+  optional string cluster = 1;
+  optional string node_name = 2;
+  optional string status = 3;
+  optional string requester_user_id = 4;
+}
+
+message ListGpuLeasesResponse {
+  string cluster = 1;
+  repeated GpuLeaseInfo leases = 2;
+}
+
+message RequestGpuLeaseRequest {
+  optional string cluster = 1;
+  string node_name = 2;
+  repeated uint32 gpu_indices = 3;
+  string requester_user_id = 4;
+  string requester_name = 5;
+  optional string account_name = 6;
+  string purpose = 7;
+  // container | slurm | exclusive
+  string workload_mode = 8;
+  optional uint32 duration_minutes = 9;
+  optional bool yield_willing = 10;
+  optional string yield_flag_path = 11;
+  optional int32 priority = 12;
+  string actor_user_id = 13;
+  string actor_role = 14;
+}
+
+message RequestGpuLeaseResponse {
+  GpuLeaseInfo lease = 1;
+  repeated string warnings = 2;
+}
+
+message ReleaseGpuLeaseRequest {
+  string lease_id = 1;
+  string actor_user_id = 2;
+  string actor_role = 3;
+  bool is_admin = 4;
+  optional bool force_override = 5;
+  optional string override_reason = 6;
+}
+
+message ReleaseGpuLeaseResponse {
+  bool released = 1;
+  GpuLeaseInfo lease = 2;
+  repeated GpuProcessInfo remaining_processes = 3;
+  string message = 4;
+  repeated string promoted_lease_ids = 5;
+}
+
+message CancelGpuLeaseRequest {
+  string lease_id = 1;
+  string actor_user_id = 2;
+  string actor_role = 3;
+  bool is_admin = 4;
+  optional string reason = 5;
+}
+
+message CancelGpuLeaseResponse {
+  GpuLeaseInfo lease = 1;
+  repeated string promoted_lease_ids = 2;
+}
+
+message GetGpuLeaseAuditTrailRequest {
+  optional string lease_id = 1;
+  optional string cluster = 2;
+  optional string requester_user_id = 3;
+  optional uint32 limit = 4;
+}
+
+message GetGpuLeaseAuditTrailResponse {
+  repeated GpuLeaseAuditEntry entries = 1;
+}
+
+service GpuGovernanceService {
+  rpc GetGpuTelemetry(GetGpuTelemetryRequest) returns (GetGpuTelemetryResponse);
+  rpc RecommendGpus(RecommendGpusRequest) returns (RecommendGpusResponse);
+  rpc RunGpuDoctor(RunGpuDoctorRequest) returns (RunGpuDoctorResponse);
+  rpc ListGpuLeases(ListGpuLeasesRequest) returns (ListGpuLeasesResponse);
+  rpc RequestGpuLease(RequestGpuLeaseRequest) returns (RequestGpuLeaseResponse);
+  rpc ReleaseGpuLease(ReleaseGpuLeaseRequest) returns (ReleaseGpuLeaseResponse);
+  rpc CancelGpuLease(CancelGpuLeaseRequest) returns (CancelGpuLeaseResponse);
+  rpc GetGpuLeaseAuditTrail(GetGpuLeaseAuditTrailRequest) returns (GetGpuLeaseAuditTrailResponse);
+}

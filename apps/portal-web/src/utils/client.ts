@@ -11,6 +11,13 @@
  */
 
 import { getClientFn } from "@scow/lib-web/build/utils/api";
-import { runtimeConfig } from "src/utils/config";
+import { publicConfig, runtimeConfig } from "src/utils/config";
 
 export const getClient = getClientFn(runtimeConfig);
+
+export const getMisClient = publicConfig.MIS_SERVER_URL
+  ? getClientFn({
+    SERVER_URL: publicConfig.MIS_SERVER_URL,
+    SCOW_API_AUTH_TOKEN: runtimeConfig.SCOW_API_AUTH_TOKEN,
+  })
+  : undefined;
